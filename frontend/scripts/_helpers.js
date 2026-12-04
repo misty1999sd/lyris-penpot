@@ -218,6 +218,29 @@ async function readManifestFile(resource) {
 }
 
 async function generateManifest() {
+  const assetPath = (process.env.ASSET_PATH || "/js").replace(/\/+$/, "");
+  const modules = [
+    "shared.js",
+    "main.js",
+    "render.js",
+    "render-wasm.js",
+    "rasterizer.js",
+    "main-dashboard.js",
+    "main-auth.js",
+    "main-viewer.js",
+    "main-settings.js",
+    "main-workspace.js",
+    "util-highlight.js",
+  ];
+  const imports = {};
+  for (const mod of modules) {
+    const target = `./js/${mod}?version=${VERSION_TAG}`;
+    imports[`./js/${mod}`] = target;
+    if (assetPath && assetPath !== "./js") {
+      imports[`${assetPath}/${mod}`] = target;
+    }
+  }
+
   const index = {
     app_main: "./js/main.js",
     render_main: "./js/render.js",
@@ -229,24 +252,7 @@ async function generateManifest() {
     libs: "./js/libs.js?version=" + VERSION_TAG,
     default_translations: "./js/translation.en.js?version=" + VERSION_TAG,
 
-    importmap: JSON.stringify({
-      imports: {
-        "./js/shared.js": "./js/shared.js?version=" + VERSION_TAG,
-        "./js/main.js": "./js/main.js?version=" + VERSION_TAG,
-        "./js/render.js": "./js/render.js?version=" + VERSION_TAG,
-        "./js/render-wasm.js": "./js/render-wasm.js?version=" + VERSION_TAG,
-        "./js/rasterizer.js": "./js/rasterizer.js?version=" + VERSION_TAG,
-        "./js/main-dashboard.js":
-          "./js/main-dashboard.js?version=" + VERSION_TAG,
-        "./js/main-auth.js": "./js/main-auth.js?version=" + VERSION_TAG,
-        "./js/main-viewer.js": "./js/main-viewer.js?version=" + VERSION_TAG,
-        "./js/main-settings.js": "./js/main-settings.js?version=" + VERSION_TAG,
-        "./js/main-workspace.js":
-          "./js/main-workspace.js?version=" + VERSION_TAG,
-        "./js/util-highlight.js":
-          "./js/util-highlight.js?version=" + VERSION_TAG,
-      },
-    }),
+    importmap: JSON.stringify({ imports }),
   };
 
   return index;

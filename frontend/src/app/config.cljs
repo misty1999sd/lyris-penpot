@@ -275,16 +275,35 @@
   [share-id]
   (set! current-share-id share-id))
 
+(def lyris-embedded?
+  (true? (obj/get global "lyrisPenpotEmbedded")))
+
+(defn lyris-boot
+  "Reads boot metadata injected by Lyris Desktop via js/config.js."
+  []
+  (let [boot (obj/get global "__LYRIS_PENPOT_BOOT__")]
+    {:project-id  (or (some-> boot (obj/get "projectId")) "default")
+     :doc-id      (or (some-> boot (obj/get "docId")) "44444444-4444-4444-8444-444444444444")
+     :title       (or (some-> boot (obj/get "title")) "Lyris 专业排版")
+     :can-write   (not= false (some-> boot (obj/get "canWrite")))
+     :theme       (or (some-> boot (obj/get "theme")) "light")
+     :host-origin (or (some-> boot (obj/get "hostOrigin")) "*")
+     :api-base    (or (some-> boot (obj/get "apiBase")) "")}))
+
 (defn resolve-file-media
   ([media]
    (resolve-file-media media false))
-  ([{:keys [id data-uri] :as media} thumbnail?]
+  ([{:keys [id data-uri uri] :as media} thumbnail?]
    (or data-uri
-       (dm/str
-        (cond-> (u/join public-uri "assets/by-file-media-id/")
-          (true? thumbnail?) (u/join (dm/str id "/thumbnail"))
-          (false? thumbnail?) (u/join (dm/str id))
-          (some? current-share-id) (u/join (dm/str "?share-id=" current-share-id)))))))
+       uri
+       (if lyris-embedded?
+         (let [{:keys [project-id api-base]} (lyris-boot)]
+           (dm/str api-base "/api/penpot/projects/" (js/encodeURIComponent project-id) "/media/" (str id)))
+         (dm/str
+          (cond-> (u/join public-uri "assets/by-file-media-id/")
+            (true? thumbnail?) (u/join (dm/str id "/thumbnail"))
+            (false? thumbnail?) (u/join (dm/str id))
+            (some? current-share-id) (u/join (dm/str "?share-id=" current-share-id))))))))
 
 (defn resolve-href
   [resource]

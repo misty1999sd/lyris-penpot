@@ -88,14 +88,19 @@
     font-id
     :custom
     (let [font-uuid (cfnt/font-id->uuid font-id)
-          matching-font (some (fn [[_ font]]
-                                (and (= (:font-id font) font-uuid)
-                                     (= (str (:font-weight font)) (str font-weight))
-                                     (= (:font-style font) font-style)
-                                     font))
-                              (seq @custom-fonts))]
-      (when matching-font
-        (:ttf-file-id matching-font)))
+          exact-match (some (fn [[_ font]]
+                              (and (= (:font-id font) font-uuid)
+                                   (= (str (:font-weight font)) (str font-weight))
+                                   (= (:font-style font) font-style)
+                                   font))
+                            (seq @custom-fonts))
+          family-match (or exact-match
+                           (some (fn [[_ font]]
+                                   (and (= (:font-id font) font-uuid)
+                                        font))
+                                 (seq @custom-fonts)))]
+      (when family-match
+        (:ttf-file-id family-match)))
     :builtin
     (let [variant (font-db-data font-id font-variant-id font-weight font-style)]
       (:ttf-url variant))))

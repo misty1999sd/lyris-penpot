@@ -14,6 +14,7 @@
    [app.common.uri :as u]
    [app.config :as cf]
    [app.main.data.event :as-alias ev]
+   [app.main.repo.lyris-bridge :as lyris-bridge]
    [app.util.http :as http]
    [app.util.sse :as sse]
    [beicon.v2.core :as rx]
@@ -304,7 +305,9 @@
 
 (defmethod cmd! :default
   [id params]
-  (send! id params nil))
+  (if cf/lyris-embedded?
+    (lyris-bridge/handle-cmd! id params)
+    (send! id params nil)))
 
 (defmethod cmd! :login-with-oidc
   [_ params]
@@ -359,14 +362,16 @@
 
 (defn- multipart-upload
   [id params]
-  (->> (http/send! {:method :post
-                    :uri  (u/join cf/public-uri "api/main/methods/" (name id))
-                    :credentials "include"
-                    :headers {"x-external-session-id" (cf/external-session-id)
-                              "x-event-origin" (::ev/origin (meta params))}
-                    :body (http/form-data params)})
-       (rx/map http/conditional-decode-transit)
-       (rx/mapcat handle-response)))
+  (if cf/lyris-embedded?
+    (lyris-bridge/handle-cmd! id params)
+    (->> (http/send! {:method :post
+                      :uri  (u/join cf/public-uri "api/main/methods/" (name id))
+                      :credentials "include"
+                      :headers {"x-external-session-id" (cf/external-session-id)
+                                "x-event-origin" (::ev/origin (meta params))}
+                      :body (http/form-data params)})
+         (rx/map http/conditional-decode-transit)
+         (rx/mapcat handle-response))))
 
 (defmethod cmd! :upload-file-media-object [id params] (multipart-upload id params))
 (defmethod cmd! :upload-chunk [id params] (multipart-upload id params))

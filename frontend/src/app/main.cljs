@@ -18,6 +18,7 @@
    [app.main.data.websocket :as ws]
    [app.main.errors :as errors]
    [app.main.features :as feat]
+   [app.main.lyris-host :as lyris-host]
    [app.main.rasterizer :as thr]
    [app.main.store :as st]
    [app.main.ui :as ui]
@@ -67,8 +68,9 @@
   (ptk/reify ::initialize-rasterizer
     ptk/EffectEvent
     (effect [_ _ _]
-      ;; The rasterizer is used for the dashboard thumbnails
-      (thr/init!))))
+      ;; The rasterizer is used only for dashboard thumbnails; skip in embedded Lyris mode
+      (when-not cf/lyris-embedded?
+        (thr/init!)))))
 
 (defn initialize
   []
@@ -138,6 +140,7 @@
 
       (init-ui)
       (st/emit! (plugins/initialize)
+                (lyris-host/initialize)
                 (initialize)))))
 
 (defn ^:export reinit

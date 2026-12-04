@@ -47,8 +47,8 @@
 
   :dev
   {:extra-paths ["dev"]
-   :jvm-opts ["--sun-misc-unsafe-memory-access=allow"
-              "--enable-native-access=ALL-UNNAMED"]
+   :jvm-opts ["--enable-native-access=ALL-UNNAMED"
+              "-Xmx4g"]
 
    :extra-deps
    {thheller/shadow-cljs {:mvn/version "3.5.3"}
@@ -58,8 +58,7 @@
 
   :shadow-cljs
   {:main-opts ["-m" "shadow.cljs.devtools.cli"]
-   :jvm-opts ["--sun-misc-unsafe-memory-access=allow"
-              "-Dpenpot.wasm.profile-marks=true"
+   :jvm-opts ["-Dpenpot.wasm.profile-marks=true"
               "-XX:+UnlockExperimentalVMOptions"
               "-XX:CompileCommand=blackhole,criterium.blackhole.Blackhole::consume"]}
   }}

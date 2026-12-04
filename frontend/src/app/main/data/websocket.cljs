@@ -44,27 +44,30 @@
   (ptk/reify ::initialize
     ptk/WatchEvent
     (watch [_ state stream]
-      (l/trace :hint "initialize" :fn "watch")
-      (let [sid (:session-id state)
-            uri (prepare-uri {:session-id sid})
-            ws  (ws/create uri)]
+      (if cf/lyris-embedded?
+        (rx/empty)
+        (do
+          (l/trace :hint "initialize" :fn "watch")
+          (let [sid (:session-id state)
+                uri (prepare-uri {:session-id sid})
+                ws  (ws/create uri)]
 
-        (vreset! ws-conn ws)
+            (vreset! ws-conn ws)
 
-        (let [stopper  (rx/merge
-                        (rx/filter (ptk/type? ::finalize) stream)
-                        (rx/filter (ptk/type? ::initialize) stream))]
+            (let [stopper  (rx/merge
+                            (rx/filter (ptk/type? ::finalize) stream)
+                            (rx/filter (ptk/type? ::initialize) stream))]
 
-          (->> (rx/merge
-                (rx/of #(assoc % :ws-conn ws))
-                (->> (ws/get-rcv-stream ws)
-                     (rx/filter ws/message-event?)
-                     (rx/map :payload)
-                     (rx/map #(ptk/data-event ::message %)))
-                (->> (ws/get-rcv-stream ws)
-                     (rx/filter ws/opened-event?)
-                     (rx/map (fn [_] (ptk/data-event ::opened {})))))
-               (rx/take-until stopper)))))))
+              (->> (rx/merge
+                    (rx/of #(assoc % :ws-conn ws))
+                    (->> (ws/get-rcv-stream ws)
+                         (rx/filter ws/message-event?)
+                         (rx/map :payload)
+                         (rx/map #(ptk/data-event ::message %)))
+                    (->> (ws/get-rcv-stream ws)
+                         (rx/filter ws/opened-event?)
+                         (rx/map (fn [_] (ptk/data-event ::opened {})))))
+                   (rx/take-until stopper)))))))))
 
 ;; --- Finalize Websocket
 

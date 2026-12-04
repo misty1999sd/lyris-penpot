@@ -3,7 +3,9 @@ import * as h from "./_helpers.js";
 await h.ensureDirectories();
 await h.compileStyles();
 await h.copyAssets();
-await h.compileFontsPreviewSprite();
+if (process.env.SKIP_FONT_PREVIEW_SPRITE !== "1") {
+  await h.compileFontsPreviewSprite();
+}
 await h.copyWasmPlayground();
 await h.compileSvgSprites();
 await h.compileTranslations();

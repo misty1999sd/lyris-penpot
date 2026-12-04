@@ -291,19 +291,28 @@
                            (st/emit! (rt/nav :auth-login)))
 
                          root?
-                         (let [default-team-id (:default-team-id profile)
-                               last-team-id    (dtm/get-last-team-id)
-                               team-id         (if (contains? teams last-team-id)
-                                                 last-team-id
-                                                 default-team-id)]
-                           (->> (dtm/resolve-login-team-id {:team-id team-id
-                                                            :default-team-id default-team-id})
-                                (rx/subs!
-                                 (fn [team-id]
-                                   (st/emit! (rt/nav :dashboard-recent
-                                                     (assoc query-params :team-id team-id))))
-                                 (fn [cause]
-                                   (errors/on-error cause)))))
+                         (if cf/lyris-embedded?
+                           (let [team-id (:default-team-id profile)
+                                 file-id (or (some-> (:doc-id (cf/lyris-boot)) uuid/parse*)
+                                             (uuid/uuid "44444444-4444-4444-8444-444444444444"))]
+                             (st/emit! (rt/nav :workspace
+                                               (assoc query-params
+                                                      :team-id team-id
+                                                      :file-id file-id)
+                                               {::rt/replace true})))
+                           (let [default-team-id (:default-team-id profile)
+                                 last-team-id    (dtm/get-last-team-id)
+                                 team-id         (if (contains? teams last-team-id)
+                                                   last-team-id
+                                                   default-team-id)]
+                             (->> (dtm/resolve-login-team-id {:team-id team-id
+                                                              :default-team-id default-team-id})
+                                  (rx/subs!
+                                   (fn [team-id]
+                                     (st/emit! (rt/nav :dashboard-recent
+                                                       (assoc query-params :team-id team-id))))
+                                   (fn [cause]
+                                     (errors/on-error cause))))))
 
                          :else
                          (st/emit! (rt/assign-exception {:type :not-found}))))

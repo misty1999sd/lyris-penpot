@@ -8,10 +8,12 @@
   (:require-macros [app.main.style :as stl])
   (:require
    [app.common.data.macros :as dm]
+   [app.config :as cf]
    [app.main.data.common :as dcm]
    [app.main.data.modal :as modal]
    [app.main.data.workspace :as dw]
    [app.main.data.workspace.colors :as dc]
+   [app.main.lyris-host :as lyris-host]
    [app.main.refs :as refs]
    [app.main.router :as rt]
    [app.main.store :as st]
@@ -73,16 +75,20 @@
         (mf/use-fn
          (fn []
            (close-modals)
-           ;; FIXME: move set-mode to uri?
-           (st/emit! :interrupt
-                     (dw/set-options-mode :design)
-                     (dcm/go-to-dashboard-recent))))
+           (if cf/lyris-embedded?
+             (lyris-host/trigger-exit-to-studio!)
+             (st/emit! :interrupt
+                       (dw/set-options-mode :design)
+                       (dcm/go-to-dashboard-recent)))))
 
         nav-to-project
         (mf/use-fn
          (mf/deps project-id)
-         #(st/emit! :interrupt
-                    (dcm/go-to-dashboard-files ::rt/new-window true :project-id project-id)))]
+         (fn []
+           (if cf/lyris-embedded?
+             (lyris-host/trigger-exit-to-studio!)
+             (st/emit! :interrupt
+                       (dcm/go-to-dashboard-files ::rt/new-window true :project-id project-id)))))]
 
     (mf/with-effect [editing?]
       (when ^boolean editing?
@@ -90,6 +96,7 @@
 
     [:header {:class (dm/str class " " (stl/css :workspace-header-left))}
      [:a {:on-click go-back
+          :title (if cf/lyris-embedded? "返回 Lyris 节点流画布 (Alt+E)" nil)
           :class (stl/css :main-icon)} deprecated-icon/logo-icon]
      [:div {:alt (tr "workspace.sitemap")
             :class (stl/css :project-tree)}

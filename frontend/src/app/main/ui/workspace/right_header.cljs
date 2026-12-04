@@ -7,6 +7,7 @@
 (ns app.main.ui.workspace.right-header
   (:require-macros [app.main.style :as stl])
   (:require
+   [app.config :as cf]
    [app.main.data.common :as dcm]
    [app.main.data.event :as ev]
    [app.main.data.shortcuts :as scd]
@@ -15,6 +16,7 @@
    [app.main.data.workspace.drawing.common :as dwc]
    [app.main.data.workspace.history :as dwh]
    [app.main.data.workspace.shortcuts :as sc]
+   [app.main.lyris-host :as lyris-host]
    [app.main.refs :as refs]
    [app.main.store :as st]
    [app.main.ui.components.dropdown :refer [dropdown]]
@@ -198,8 +200,9 @@
         (dom/select-text! (mf/ref-val input-ref))))
 
     [:div {:class (stl/css :workspace-header-right)}
-     [:div {:class (stl/css :users-section)}
-      [:> active-sessions*]]
+     (when-not cf/lyris-embedded?
+       [:div {:class (stl/css :users-section)}
+        [:> active-sessions*]])
 
      [:& progress-widget]
 
@@ -214,36 +217,73 @@
         :on-zoom-fit on-zoom-fit
         :on-zoom-selected on-zoom-selected}]]
 
-     [:div {:class (stl/css :comments-section)}
-      [:button {:title (tr "workspace.toolbar.comments" (get-tt :add-comment))
-                :aria-label (tr "workspace.toolbar.comments" (get-tt :add-comment))
-                :class (stl/css-case :comments-btn true
-                                     :selected (= selected-drawtool :comments))
-                :on-click toggle-comments
-                :data-tool "comments"
-                :style {:position "relative"}}
-       deprecated-icon/comments
-       (when ^boolean has-unread-comments?
-         [:div {:class (stl/css :unread)}])]]
+     (if cf/lyris-embedded?
+       [:div {:style {:display "flex" :alignItems "center" :gap "4px" :marginLeft "2px" :flexShrink 0}}
+        (when-not ^boolean read-only?
+          [:button {:type "button"
+                    :title "对当前选中的图片/画板触发 Lyris 66code AI 改图或换背景"
+                    :aria-label "AI 改图"
+                    :on-click #(lyris-host/trigger-ai-edit! "relight")
+                    :style {:height "26px" :padding "0 7px" :borderRadius "6px" :border "1px solid rgba(124,92,255,0.45)"
+                            :background "rgba(124,92,255,0.16)" :color "inherit" :fontSize "11px" :fontWeight "600"
+                            :whiteSpace "nowrap" :flexShrink 0 :cursor "pointer"}}
+           "AI改图"])
+        [:button {:type "button"
+                  :title "保留当前画板独立图层，导出标准分层 .psd 文件"
+                  :aria-label "分层 PSD"
+                  :on-click #(lyris-host/trigger-export-psd!)
+                  :style {:height "26px" :padding "0 7px" :borderRadius "6px" :border "1px solid rgba(148,163,184,0.35)"
+                          :background "transparent" :color "inherit" :fontSize "11px" :fontWeight "500"
+                          :whiteSpace "nowrap" :flexShrink 0 :cursor "pointer"}}
+         "PSD"]
+        (when-not ^boolean read-only?
+          [:button {:type "button"
+                    :title "将当前画板成图同步回 Lyris AI 节点流画布"
+                    :aria-label "同步回画布"
+                    :on-click #(lyris-host/trigger-sync-preview!)
+                    :style {:height "26px" :padding "0 8px" :borderRadius "6px" :border "none"
+                            :background "#2563EB" :color "#FFFFFF" :fontSize "11px" :fontWeight "600"
+                            :whiteSpace "nowrap" :flexShrink 0 :cursor "pointer"}}
+           "同步画布"])
+        [:button {:type "button"
+                  :title "返回节点流画布 (快捷键 Alt+E)"
+                  :aria-label "返回"
+                  :on-click #(lyris-host/trigger-exit-to-studio!)
+                  :style {:height "26px" :padding "0 7px" :borderRadius "6px" :border "1px solid rgba(148,163,184,0.35)"
+                          :background "transparent" :color "inherit" :fontSize "11px"
+                          :whiteSpace "nowrap" :flexShrink 0 :cursor "pointer"}}
+         "返回"]]
+       [:*
+        [:div {:class (stl/css :comments-section)}
+         [:button {:title (tr "workspace.toolbar.comments" (get-tt :add-comment))
+                   :aria-label (tr "workspace.toolbar.comments" (get-tt :add-comment))
+                   :class (stl/css-case :comments-btn true
+                                        :selected (= selected-drawtool :comments))
+                   :on-click toggle-comments
+                   :data-tool "comments"
+                   :style {:position "relative"}}
+          deprecated-icon/comments
+          (when ^boolean has-unread-comments?
+            [:div {:class (stl/css :unread)}])]]
 
-     (when-not ^boolean read-only?
-       [:div {:class (stl/css :history-section)}
-        [:button
-         {:title (tr "workspace.sidebar.history")
-          :aria-label (tr "workspace.sidebar.history")
-          :class (stl/css-case :selected (contains? layout :document-history)
-                               :history-button true)
-          :on-click toggle-history}
-         deprecated-icon/history]])
+        (when-not ^boolean read-only?
+          [:div {:class (stl/css :history-section)}
+           [:button
+            {:title (tr "workspace.sidebar.history")
+             :aria-label (tr "workspace.sidebar.history")
+             :class (stl/css-case :selected (contains? layout :document-history)
+                                  :history-button true)
+             :on-click toggle-history}
+            deprecated-icon/history]])
 
-     (when display-share-button?
-       [:a {:class (stl/css :viewer-btn)
-            :title (tr "workspace.header.share")
-            :on-click open-share-dialog}
-        deprecated-icon/share])
+        (when display-share-button?
+          [:a {:class (stl/css :viewer-btn)
+               :title (tr "workspace.header.share")
+               :on-click open-share-dialog}
+           deprecated-icon/share])
 
-     [:a {:class (stl/css :viewer-btn)
-          :title (tr "workspace.header.viewer" (get-tt :open-viewer))
-          :on-click nav-to-viewer}
-      deprecated-icon/play]]))
+        [:a {:class (stl/css :viewer-btn)
+             :title (tr "workspace.header.viewer" (get-tt :open-viewer))
+             :on-click nav-to-viewer}
+         deprecated-icon/play]])]))
 

@@ -163,6 +163,7 @@
   while `:loading` or `:ready`."
   []
   (when (and (globals/browser?)
+             (not cf/lyris-embedded?)
              (contains? #{:idle :error} (:status @preview-sprite)))
     (swap! preview-sprite assoc :status :loading)
     (->> (http/send! {:method :get
@@ -299,6 +300,15 @@
     src: url(%(uri)s) format('woff');
   }")
 
+(def font-face-template-fmt
+  "@font-face {
+    font-family: '%(family)s';
+    font-style: %(style)s;
+    font-weight: %(weight)s;
+    font-display: block;
+    src: url(%(uri)s) format('%(format)s');
+  }")
+
 (defn- asset-id->uri
   [asset-id]
   (-> cf/public-uri
@@ -307,16 +317,27 @@
 
 (defn generate-custom-font-variant-css
   [family variant]
-  (str/fmt font-face-template
-           {:family family
-            :style (:style variant)
-            :weight (:weight variant)
-            :uri (asset-id->uri (::woff1-file-id variant))}))
+  (let [[asset-id fmt]
+        (cond
+          (some? (::woff2-file-id variant)) [(::woff2-file-id variant) "woff2"]
+          (some? (::woff1-file-id variant)) [(::woff1-file-id variant) "woff"]
+          (some? (::ttf-file-id variant))   [(::ttf-file-id variant) "truetype"]
+          (some? (::otf-file-id variant))   [(::otf-file-id variant) "opentype"]
+          :else                             [nil "woff2"])]
+    (if (some? asset-id)
+      (str/fmt font-face-template-fmt
+               {:family family
+                :style (:style variant)
+                :weight (:weight variant)
+                :uri (asset-id->uri asset-id)
+                :format fmt})
+      "")))
 
 (defn- generate-custom-font-css
   [{:keys [family variants] :as font}]
   (->> variants
        (map #(generate-custom-font-variant-css family %))
+       (remove str/blank?)
        (str/join "\n")))
 
 (defmethod load-font :custom
