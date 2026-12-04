@@ -66,7 +66,8 @@
       (effect [_ state _]
         (let [profile (:profile state)]
           (swap! storage/user assoc :profile profile)
-          (plugins.register/init))))))
+          (when-not cf/lyris-embedded?
+            (plugins.register/init)))))))
 
 (def profile-fetched?
   (ptk/type? ::profile-fetched))

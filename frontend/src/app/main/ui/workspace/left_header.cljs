@@ -94,54 +94,73 @@
       (when ^boolean editing?
         (dom/select-text! (mf/ref-val input-ref))))
 
-    [:header {:class (dm/str class " " (stl/css :workspace-header-left))}
-     [:a {:on-click go-back
-          :title (if cf/lyris-embedded? "返回 Lyris 节点流画布 (Alt+E)" nil)
-          :class (stl/css :main-icon)} deprecated-icon/logo-icon]
-     [:div {:alt (tr "workspace.sitemap")
-            :class (stl/css :project-tree)}
-      [:div
-       {:class (stl/css :project-name)
-        :on-click nav-to-project}
-       (:name project)]
-      (if ^boolean editing?
-        [:input
-         {:class (stl/css :file-name-input)
-          :type "text"
-          :ref input-ref
-          :on-blur handle-blur
-          :on-key-down handle-name-keydown
-          :auto-focus true
-          :default-value (:name file "")}]
+    (if cf/lyris-embedded?
+      [:header {:class (dm/str class " " (stl/css :workspace-header-left))
+                :style {:display "flex" :alignItems "center" :gap "8px" :padding "0 10px"}}
+       [:button {:type "button"
+                 :on-click go-back
+                 :title "返回节点流画布 (Alt+E)"
+                 :aria-label "返回节点流画布"
+                 :style {:height "26px" :padding "0 9px" :borderRadius "6px"
+                         :border "1px solid rgba(148,163,184,0.28)"
+                         :background "rgba(148,163,184,0.10)" :color "inherit"
+                         :fontSize "11.5px" :fontWeight "600" :cursor "pointer"
+                         :whiteSpace "nowrap" :display "inline-flex" :alignItems "center" :gap "5px"}}
+        "← 节点画布"]
+       [:div {:style {:fontSize "12px" :fontWeight "500" :opacity 0.78
+                      :overflow "hidden" :textOverflow "ellipsis" :whiteSpace "nowrap" :maxWidth "120px"}
+              :title file-name}
+        file-name]
+       [:div {:class (stl/css :menu-section) :style {:marginLeft "auto"}}
+        [:> main-menu/menu* {:layout layout
+                             :file file}]]]
+      [:header {:class (dm/str class " " (stl/css :workspace-header-left))}
+       [:a {:on-click go-back
+            :class (stl/css :main-icon)} deprecated-icon/logo-icon]
+       [:div {:alt (tr "workspace.sitemap")
+              :class (stl/css :project-tree)}
         [:div
-         {:class (stl/css :file-name)
-          :title file-name
-          :on-double-click start-editing-name}
-         ;; Persistence state widget
-         [:div {:class (case persistence-status
-                         :pending (stl/css :status-notification :pending-status)
-                         :saving (stl/css :status-notification :saving-status)
-                         :saved (stl/css :status-notification :saved-status)
-                         :retrying (stl/css :status-notification :retrying-status)
-                         :error (stl/css :status-notification :error-status)
-                         (stl/css :status-notification))
-                :title (case persistence-status
-                         :pending (tr "workspace.header.saving")
-                         :saving (tr "workspace.header.saving")
-                         :saved (tr "workspace.header.saved")
-                         :retrying (tr "workspace.header.retrying")
-                         :error (tr "workspace.header.save-error")
-                         nil)}
-          (case persistence-status
-            :pending deprecated-icon/status-alert
-            :saving deprecated-icon/status-alert
-            :saved deprecated-icon/status-tick
-            :retrying deprecated-icon/status-alert
-            :error deprecated-icon/status-wrong
-            nil)]
-         [:div {:class (stl/css :file-name-label)} file-name]])]
-     (when ^boolean shared?
-       [:span {:class (stl/css :shared-badge)} deprecated-icon/library])
-     [:div {:class (stl/css :menu-section)}
-      [:> main-menu/menu* {:layout layout
-                           :file file}]]]))
+         {:class (stl/css :project-name)
+          :on-click nav-to-project}
+         (:name project)]
+        (if ^boolean editing?
+          [:input
+           {:class (stl/css :file-name-input)
+            :type "text"
+            :ref input-ref
+            :on-blur handle-blur
+            :on-key-down handle-name-keydown
+            :auto-focus true
+            :default-value (:name file "")}]
+          [:div
+           {:class (stl/css :file-name)
+            :title file-name
+            :on-double-click start-editing-name}
+           ;; Persistence state widget
+           [:div {:class (case persistence-status
+                           :pending (stl/css :status-notification :pending-status)
+                           :saving (stl/css :status-notification :saving-status)
+                           :saved (stl/css :status-notification :saved-status)
+                           :retrying (stl/css :status-notification :retrying-status)
+                           :error (stl/css :status-notification :error-status)
+                           (stl/css :status-notification))
+                  :title (case persistence-status
+                           :pending (tr "workspace.header.saving")
+                           :saving (tr "workspace.header.saving")
+                           :saved (tr "workspace.header.saved")
+                           :retrying (tr "workspace.header.retrying")
+                           :error (tr "workspace.header.save-error")
+                           nil)}
+            (case persistence-status
+              :pending deprecated-icon/status-alert
+              :saving deprecated-icon/status-alert
+              :saved deprecated-icon/status-tick
+              :retrying deprecated-icon/status-alert
+              :error deprecated-icon/status-wrong
+              nil)]
+           [:div {:class (stl/css :file-name-label)} file-name]])]
+       (when ^boolean shared?
+         [:span {:class (stl/css :shared-badge)} deprecated-icon/library])
+       [:div {:class (stl/css :menu-section)}
+        [:> main-menu/menu* {:layout layout
+                             :file file}]]])))

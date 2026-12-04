@@ -91,7 +91,6 @@
     "styles/v2"
     "layout/grid"
     "components/v2"
-    "plugins/runtime"
     "design-tokens/v1"
     "tokens/numeric-input"
     "variants/v1"

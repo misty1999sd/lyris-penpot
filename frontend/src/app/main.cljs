@@ -139,8 +139,9 @@
       (mf/set-update-scheduler {:on-trip errors/on-update-loop})
 
       (init-ui)
-      (st/emit! (plugins/initialize)
-                (lyris-host/initialize)
+      (when-not cf/lyris-embedded?
+        (st/emit! (plugins/initialize)))
+      (st/emit! (lyris-host/initialize)
                 (initialize)))))
 
 (defn ^:export reinit

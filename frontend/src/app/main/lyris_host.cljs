@@ -41,6 +41,7 @@
 
 (defonce ^:private listener-installed? (atom false))
 (defonce ^:private active-source-node-id (atom nil))
+(defonce ^:private source-node->frame-id (atom {}))
 
 (defn- bytes->base64
   [^js u8]
@@ -179,30 +180,49 @@
 
 (defn- import-studio-board!
   "Converts a Lyris Studio image card (plus Bento insets & layered texts) into a
-   native editable Penpot Artboard (Frame + Image fills + Native Text shapes)."
+   native editable Penpot Artboard (Frame + Image fills + Native Text shapes).
+   If the same sourceNodeId already has a live frame on the current page, selects
+   and focuses it instead of duplicating."
   [payload]
   (let [state       @st/state
         file-id     (or (:current-file-id state) (lyris-bridge/active-file-uuid))
         source-id   (obj/get payload "sourceNodeId")
-        board-title (or (obj/get payload "title") "电商精修画板")
-        board-w     (max 200 (int (or (obj/get payload "width") 1024)))
-        board-h     (max 200 (int (or (obj/get payload "height") 1024)))
-        base-url    (obj/get payload "baseImageUrl")
-        insets      (or (array-seq (obj/get payload "insets")) [])
-        texts       (or (array-seq (obj/get payload "texts")) [])
-        [fx fy]     (next-board-origin state)
-        frame-id    (uuid/next)]
+        force-new?  (boolean (obj/get payload "forceNew"))
+        objects     (dsh/lookup-page-objects state)
+        existing-id (when (and source-id (not force-new?))
+                      (let [fid (get @source-node->frame-id source-id)]
+                        (when (and fid (contains? objects fid))
+                          fid)))]
     (when source-id
       (reset! active-source-node-id source-id))
-    (let [frame-shape (cts/setup-shape {:id frame-id
-                                        :type :frame
-                                        :name board-title
-                                        :x fx
-                                        :y fy
-                                        :width board-w
-                                        :height board-h
-                                        :fills [{:fill-color "#FFFFFF" :fill-opacity 1.0}]})]
-      (st/emit! (dwsh/add-shape frame-shape {:no-select? false :skip-edition? true}))
+    (if existing-id
+      (do
+        (st/emit! (dws/select-shapes (d/ordered-set existing-id))
+                  dwz/zoom-to-selected-shape)
+        (lyris-bridge/post-to-host!
+         {:type "lyris-penpot-board-imported"
+          :frameId (str existing-id)
+          :sourceNodeId source-id
+          :reused true}))
+      (let [board-title (or (obj/get payload "title") "电商精修画板")
+            board-w     (max 200 (int (or (obj/get payload "width") 1024)))
+            board-h     (max 200 (int (or (obj/get payload "height") 1024)))
+            base-url    (obj/get payload "baseImageUrl")
+            insets      (or (array-seq (obj/get payload "insets")) [])
+            texts       (or (array-seq (obj/get payload "texts")) [])
+            [fx fy]     (next-board-origin state)
+            frame-id    (uuid/next)
+            frame-shape (cts/setup-shape {:id frame-id
+                                          :type :frame
+                                          :name board-title
+                                          :x fx
+                                          :y fy
+                                          :width board-w
+                                          :height board-h
+                                          :fills [{:fill-color "#FFFFFF" :fill-opacity 1.0}]})]
+        (when source-id
+          (swap! source-node->frame-id assoc source-id frame-id))
+        (st/emit! (dwsh/add-shape frame-shape {:no-select? false :skip-edition? true}))
       (let [base-p (if (and (string? base-url) (not (str/blank? base-url)))
                      (-> (fetch-and-upload-image! file-id (str board-title "-主图") base-url)
                          (.then (fn [media]
@@ -343,7 +363,7 @@
                      (lyris-bridge/post-to-host!
                       {:type "lyris-penpot-board-imported"
                        :frameId (str frame-id)
-                       :sourceNodeId source-id}))))))))
+                       :sourceNodeId source-id})))))))))
 
 (defn- resolve-target-frame
   "Returns selected shape (or enclosing frame / first top-level frame on page)."

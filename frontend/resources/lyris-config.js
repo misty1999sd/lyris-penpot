@@ -4,7 +4,7 @@
   var publicUri = new URL('./', window.location.href).toString();
   var canWriteRaw = params.get('canWrite');
   var canWrite = canWriteRaw === null ? true : canWriteRaw !== 'false' && canWriteRaw !== '0';
-  var theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+  var theme = params.get('theme') === 'light' ? 'light' : 'dark';
   var projectId = params.get('projectId') || params.get('project') || 'default';
   var docId = params.get('docId') || '44444444-4444-4444-8444-444444444444';
   var title = params.get('title') || 'Lyris 专业排版';
@@ -32,6 +32,7 @@
     'disable-admin-console',
     'disable-subscriptions',
     'disable-user-feedback',
+    'disable-plugins-runtime',
     'enable-hide-release-modal',
     'enable-feature-render-wasm',
     'enable-render-wasm-dpr',
