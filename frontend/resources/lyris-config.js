@@ -33,6 +33,7 @@
     'disable-subscriptions',
     'disable-user-feedback',
     'disable-plugins-runtime',
+    'disable-feature-plugins-runtime',
     'enable-hide-release-modal',
     'enable-feature-render-wasm',
     'enable-render-wasm-dpr',

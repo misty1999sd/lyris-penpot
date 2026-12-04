@@ -23,7 +23,8 @@
    [rumext.v2 :as mf]))
 
 (def global-enabled-features
-  (cfeat/get-enabled-features cf/flags))
+  (cond-> (cfeat/get-enabled-features cf/flags)
+    cf/lyris-embedded? (disj "plugins/runtime")))
 
 (defn setup-wasm-features
   [features state]
@@ -69,11 +70,12 @@
   "An explicit lookup of enabled features for the current team"
   [state team-id]
   (let [team (dsh/lookup-team state team-id)]
-    (-> global-enabled-features
-        (set/union (get state :features-runtime #{}))
-        (set/intersection cfeat/no-migration-features)
-        (set/union (get team :features))
-        (setup-wasm-features state))))
+    (cond-> (-> global-enabled-features
+                (set/union (get state :features-runtime #{}))
+                (set/intersection cfeat/no-migration-features)
+                (set/union (get team :features))
+                (setup-wasm-features state))
+      cf/lyris-embedded? (disj "plugins/runtime"))))
 
 (defn active-feature?
   "Given a state and feature, check if feature is enabled.
